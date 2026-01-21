@@ -12,6 +12,7 @@ export const CHATCRAFT_TABLES = [
   "starred",
   "files",
   "agents",
+  "mcpServers",
 ] as const;
 export type ChatCraftTableName = (typeof CHATCRAFT_TABLES)[number];
 
@@ -118,6 +119,14 @@ export type ChatCraftAgentTable = {
   tags?: string; // JSON stringified array
 };
 
+export type MCPServerTable = {
+  id: string;
+  name: string;
+  url: string;
+  enabled: boolean;
+  disabledTools?: string; // JSON array of disabled tool names
+};
+
 class ChatCraftDatabase extends Dexie {
   chats: Table<ChatCraftChatTable, string>;
   messages: Table<ChatCraftMessageTable, string>;
@@ -126,6 +135,7 @@ class ChatCraftDatabase extends Dexie {
   starred: Table<ChatCraftStarredSystemPromptTable, string>;
   files: Table<ChatCraftFileTable, string>;
   agents: Table<ChatCraftAgentTable, string>;
+  mcpServers: Table<MCPServerTable, string>;
 
   constructor() {
     super("ChatCraftDatabase");
@@ -288,6 +298,10 @@ class ChatCraftDatabase extends Dexie {
     this.version(14).stores({
       chats: "id, date, summary, messageIds, fileRefs, agentId",
     });
+    // Version 15 Migration - add mcpServers table
+    this.version(15).stores({
+      mcpServers: "id, name, url, enabled",
+    });
 
     this.chats = this.table("chats");
     this.messages = this.table("messages");
@@ -296,6 +310,7 @@ class ChatCraftDatabase extends Dexie {
     this.starred = this.table("starred");
     this.files = this.table("files");
     this.agents = this.table("agents");
+    this.mcpServers = this.table("mcpServers");
   }
 
   /**
@@ -317,6 +332,8 @@ class ChatCraftDatabase extends Dexie {
         return this.files;
       case "agents":
         return this.agents;
+      case "mcpServers":
+        return this.mcpServers;
       default:
         throw new Error(`Unknown table name: ${tableName}`);
     }

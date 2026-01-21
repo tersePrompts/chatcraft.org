@@ -3,6 +3,7 @@ import type { ChatCompletionChunk } from "openai/resources";
 import { Stream } from "openai/streaming";
 import type { Tiktoken } from "tiktoken/lite";
 import { ChatCraftFunction } from "./ChatCraftFunction";
+import { MCPTool, mcpToolToOpenAI } from "./mcp";
 import {
   ChatCraftAiMessage,
   ChatCraftFunctionCallMessage,
@@ -15,6 +16,7 @@ import { usingOfficialOpenAI } from "./providers";
 export type ChatOptions = {
   model?: ChatCraftModel;
   functions?: ChatCraftFunction[];
+  mcpTools?: MCPTool[];
   functionToCall?: ChatCraftFunction;
   respondWithText?: boolean;
   temperature?: number;
@@ -97,6 +99,7 @@ export const chatWithLLM = (messages: ChatCraftMessage[], options: ChatOptions =
     temperature = settings.temperature,
     model = settings.model,
     functions,
+    mcpTools,
     functionToCall,
   } = options;
 
@@ -272,26 +275,21 @@ ${func.name}(${JSON.stringify(data, null, 2)})\n\`\`\`\n`;
     messages: messages.map((message) => message.toOpenAiMessage()),
     stream: streaming,
 
-    /**
-     * If the user provides functions to use, convert them to a form that
-     * OpenAI can consume. However, since not all models support function calling,
-     * don't bother if the model can't use them.
-     */
-    functions:
-      model.supportsFunctionCalling && functions
-        ? functions.map((fn) => fn.toOpenAIFunction())
-        : undefined,
+    functions: (() => {
+      if (!model.supportsFunctionCalling) return undefined;
+      const allFunctions = [
+        ...(functions?.map((fn) => fn.toOpenAIFunction()) || []),
+        ...(mcpTools?.map(mcpToolToOpenAI) || []),
+      ];
+      return allFunctions.length > 0 ? allFunctions : undefined;
+    })(),
 
-    /**
-     * If function(s) are provided, see if the caller wants a particular
-     * function to be called by name.  If not, let the LLM decide ("auto").
-     */
-    function_call:
-      model.supportsFunctionCalling && functions
-        ? functionToCall?.name
-          ? { name: functionToCall.name }
-          : "auto"
-        : undefined,
+    function_call: (() => {
+      if (!model.supportsFunctionCalling) return undefined;
+      const hasTools = (functions?.length || 0) + (mcpTools?.length || 0) > 0;
+      if (!hasTools) return undefined;
+      return functionToCall?.name ? { name: functionToCall.name } : "auto";
+    })(),
   };
 
   const chatCompletionReqOptions = {

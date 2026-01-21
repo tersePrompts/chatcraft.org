@@ -31,13 +31,18 @@ import { useUser } from "../hooks/use-user";
 import { ChatCraftChat } from "../lib/ChatCraftChat";
 import { ChatCraftCommand } from "../lib/ChatCraftCommand";
 import { ChatCraftFunction } from "../lib/ChatCraftFunction";
-import { ChatCraftFunctionCallMessage, ChatCraftHumanMessage } from "../lib/ChatCraftMessage";
+import {
+  ChatCraftFunctionCallMessage,
+  ChatCraftFunctionResultMessage,
+  ChatCraftHumanMessage,
+} from "../lib/ChatCraftMessage";
 import { ChatCraftAgent } from "../lib/ChatCraftAgent";
 import db, { ChatCraftAgentTable } from "../lib/db";
 import { WebHandler } from "../lib/WebHandler";
 import { ChatCraftCommandRegistry } from "../lib/commands";
 import ChatHeader from "./ChatHeader";
 import { ChatCompletionError } from "../lib/ai";
+import { loadMCPTools, callMCPTool, MCPTool } from "../lib/mcp";
 import { useProviders } from "../hooks/use-providers";
 
 type ChatBaseProps = {
@@ -320,6 +325,9 @@ function ChatBase({ chat }: ChatBaseProps) {
         // pass those through to the LLM to use if necessary.
         const functions = await chat.functions(onError);
 
+        // Load MCP tools from enabled servers
+        const mcpTools = await loadMCPTools();
+
         // If the user has specified a single function in this prompt, ask LLM to call it.
         let functionToCall: ChatCraftFunction | undefined;
         if (promptMessage && functions) {
@@ -337,28 +345,42 @@ function ChatBase({ chat }: ChatBaseProps) {
 
         const response = await callChatApi(messages, {
           functions,
+          mcpTools,
           functionToCall,
         });
 
         // Add this response message to the chat
         await chat.addMessage(response);
 
-        // If it's a function call message, invoke the function
+        // If it's a function call message, invoke the function (local or MCP)
         if (response instanceof ChatCraftFunctionCallMessage) {
           const func = await ChatCraftFunction.find(response.func.id);
-          if (!func) {
-            error({
-              title: `Function Error`,
-              message: `No such function: ${response.func.name} (${response.func.id}`,
-            });
-            return;
+          let result: ChatCraftFunctionResultMessage;
+
+          if (func) {
+            result = await func.invoke(response.func.params);
+          } else {
+            // Try MCP tool
+            try {
+              const mcpResult = await callMCPTool(
+                response.func.name,
+                response.func.params as Record<string, unknown>
+              );
+              result = new ChatCraftFunctionResultMessage({
+                text: mcpResult,
+                func: { id: response.func.id, name: response.func.name, result: mcpResult },
+              });
+            } catch (err: unknown) {
+              error({
+                title: `Tool Error`,
+                message: `Failed to call ${response.func.name}: ${(err as Error).message}`,
+              });
+              return;
+            }
           }
 
-          const result = await func.invoke(response.func.params);
-          // Add this result message to the chat
           await chat.addMessage(result);
 
-          // If the user has opted to always send function results back to LLM, do it now
           if (settings.alwaysSendFunctionResult) {
             await onPrompt();
           }

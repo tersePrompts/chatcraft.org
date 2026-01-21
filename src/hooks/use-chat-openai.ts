@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import nlp from "compromise";
 import { ChatCraftFunction } from "../lib/ChatCraftFunction";
+import { MCPTool } from "../lib/mcp";
 import {
   ChatCraftAiMessage,
   ChatCraftFunctionCallMessage,
@@ -49,10 +50,12 @@ function useChatOpenAI() {
       {
         model = settings.model,
         functions,
+        mcpTools,
         functionToCall,
       }: {
         model?: ChatCraftModel;
         functions?: ChatCraftFunction[];
+        mcpTools?: MCPTool[];
         functionToCall?: ChatCraftFunction;
       } = {}
     ) => {
@@ -74,6 +77,7 @@ function useChatOpenAI() {
       const chat = chatWithLLM(messages, {
         model,
         functions,
+        mcpTools,
         functionToCall,
         onPause() {
           setPaused(true);

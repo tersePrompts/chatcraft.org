@@ -25,7 +25,9 @@ import WebHandlersConfig from "./WebHandlersConfig";
 import DefaultSystemPrompt from "./DefaultSystemPrompt";
 import CustomizationSettings from "./CustomizationSettings";
 import Database from "./Database";
+import MCPSettings from "./MCPSettings";
 import { MdOutlineDashboardCustomize, MdSignalCellularAlt } from "react-icons/md";
+import { VscDebugDisconnect } from "react-icons/vsc";
 import { IconType } from "react-icons";
 import { TbPrompt } from "react-icons/tb";
 import { FaRobot } from "react-icons/fa";
@@ -54,6 +56,7 @@ function PreferencesModal({ isOpen, onClose, finalFocusRef }: PreferencesModalPr
     { name: "Models", icon: FaRobot },
     { name: "System Prompt", icon: TbPrompt },
     { name: "Web Handlers", icon: MdSignalCellularAlt },
+    { name: "MCP Servers", icon: VscDebugDisconnect },
     { name: "Customization", icon: MdOutlineDashboardCustomize },
     { name: "Database", icon: FaDatabase },
   ];
@@ -191,6 +194,7 @@ function PreferencesModal({ isOpen, onClose, finalFocusRef }: PreferencesModalPr
               {selectedSetting.name === "Models" && <ModelsSettings isOpen={isOpen} />}
               {selectedSetting.name === "System Prompt" && <DefaultSystemPrompt />}
               {selectedSetting.name === "Web Handlers" && <WebHandlersConfig />}
+              {selectedSetting.name === "MCP Servers" && <MCPSettings />}
               {selectedSetting.name === "Customization" && <CustomizationSettings />}
               {selectedSetting.name === "Database" && <Database />}
             </Box>

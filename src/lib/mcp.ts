@@ -39,6 +39,15 @@ export class MCPClient {
     this.url = url;
   }
 
+  private async notify(method: string, params?: unknown): Promise<void> {
+    const body = { jsonrpc: "2.0", method, params };
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (this.sessionId) {
+      headers["Mcp-Session-Id"] = this.sessionId;
+    }
+    await fetch(this.url, { method: "POST", headers, body: JSON.stringify(body) });
+  }
+
   private async request(method: string, params?: unknown): Promise<unknown> {
     const body: JSONRPCRequest = {
       jsonrpc: "2.0",
@@ -122,7 +131,7 @@ export class MCPClient {
       capabilities: {},
       clientInfo: { name: "ChatCraft", version: "1.0.0" },
     });
-    await this.request("notifications/initialized");
+    await this.notify("notifications/initialized");
     return result as { protocolVersion: string; capabilities: unknown };
   }
 

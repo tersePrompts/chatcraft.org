@@ -11,6 +11,7 @@ export const CHATCRAFT_TABLES = [
   "functions",
   "starred",
   "files",
+  "agents",
 ] as const;
 export type ChatCraftTableName = (typeof CHATCRAFT_TABLES)[number];
 
@@ -46,6 +47,7 @@ export type ChatCraftChatTable = {
   summary?: string;
   messageIds: string[];
   fileRefs?: FileRef[];
+  agentId?: string;
 };
 
 export type ChatCraftMessageTable = {
@@ -96,6 +98,26 @@ export type ChatCraftFileTable = {
   chunks?: { text: string; embeddings: number[]; metadata?: Record<string, unknown> }[]; // Text chunks with embeddings for RAG
 };
 
+export type ChatCraftAgentTable = {
+  id: string;
+  name: string;
+  description: string;
+  systemPrompt: string;
+  defaultModel?: string;
+  defaultProvider?: string;
+  temperature?: number;
+  maxTokens?: number;
+  topP?: number;
+  capabilities?: string; // JSON stringified object
+  avatar?: string;
+  color?: string;
+  icon?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  isCustom: boolean;
+  tags?: string; // JSON stringified array
+};
+
 class ChatCraftDatabase extends Dexie {
   chats: Table<ChatCraftChatTable, string>;
   messages: Table<ChatCraftMessageTable, string>;
@@ -103,6 +125,7 @@ class ChatCraftDatabase extends Dexie {
   functions: Table<ChatCraftFunctionTable, string>;
   starred: Table<ChatCraftStarredSystemPromptTable, string>;
   files: Table<ChatCraftFileTable, string>;
+  agents: Table<ChatCraftAgentTable, string>;
 
   constructor() {
     super("ChatCraftDatabase");
@@ -257,6 +280,14 @@ class ChatCraftDatabase extends Dexie {
         });
       }
     });
+    // Version 13 Migration - add agents table
+    this.version(13).stores({
+      agents: "id, name, description, isCustom, createdAt",
+    });
+    // Version 14 Migration - add agentId to chats
+    this.version(14).stores({
+      chats: "id, date, summary, messageIds, fileRefs, agentId",
+    });
 
     this.chats = this.table("chats");
     this.messages = this.table("messages");
@@ -264,6 +295,7 @@ class ChatCraftDatabase extends Dexie {
     this.functions = this.table("functions");
     this.starred = this.table("starred");
     this.files = this.table("files");
+    this.agents = this.table("agents");
   }
 
   /**
@@ -283,6 +315,8 @@ class ChatCraftDatabase extends Dexie {
         return this.starred;
       case "files":
         return this.files;
+      case "agents":
+        return this.agents;
       default:
         throw new Error(`Unknown table name: ${tableName}`);
     }
@@ -290,5 +324,20 @@ class ChatCraftDatabase extends Dexie {
 }
 
 const db = new ChatCraftDatabase();
+
+// Initialize default agents on first run
+export async function initializeDefaultAgents() {
+  const count = await db.agents.count();
+  if (count === 0) {
+    const { DEFAULT_AGENTS } = await import("./ChatCraftAgent");
+    await db.agents.bulkAdd(
+      DEFAULT_AGENTS.map((agent) => ({
+        ...agent,
+        capabilities: agent.capabilities ? JSON.stringify(agent.capabilities) : undefined,
+        tags: agent.tags ? JSON.stringify(agent.tags) : undefined,
+      }))
+    );
+  }
+}
 
 export default db;

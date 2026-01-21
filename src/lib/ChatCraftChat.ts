@@ -28,6 +28,7 @@ export type SerializedChatCraftChat = {
   date: string;
   summary?: string;
   messages: SerializedChatCraftMessage[];
+  agentId?: string;
 };
 
 function createSummary(chat: ChatCraftChat, maxLength = 200) {
@@ -58,6 +59,7 @@ export class ChatCraftChat {
   // and also the actual FileRefs (`fileRefs`) that are part of the chat's database record. The filenames
   // we use come from the fileRefs.
   private _files?: Map<string, FileRefWithFile>;
+  agentId?: string;
 
   constructor({
     id,
@@ -67,6 +69,8 @@ export class ChatCraftChat {
     files,
     fileRefs,
     readonly,
+    agentId,
+    systemPrompt,
   }: {
     id?: string;
     date?: Date;
@@ -75,14 +79,17 @@ export class ChatCraftChat {
     files?: ChatCraftFile[];
     fileRefs?: FileRef[];
     readonly?: boolean;
+    agentId?: string;
+    systemPrompt?: string;
   } = {}) {
     this.id = id ?? nanoid();
-    this._messages = messages ?? [createSystemMessage()];
+    this._messages = messages ?? [createSystemMessage(systemPrompt)];
     this.date = date ?? new Date();
     // If the user provides a summary, use it, otherwise we'll generate something
     this._summary = summary;
     // When we load a chat remotely (from JSON vs. DB) readonly=true
     this.readonly = readonly === true;
+    this.agentId = agentId;
 
     // Validate and initialize files
     if (files || fileRefs) {
@@ -459,6 +466,7 @@ export class ChatCraftChat {
         (message) => message.toJSON()
       ),
       // We don't attempt to serialize files in JSON
+      agentId: this.agentId,
     };
   }
 
@@ -475,6 +483,7 @@ export class ChatCraftChat {
       messageIds: this._messages.map(({ id }) => id),
       // In the DB, we store only the fileRefs associated with a chat
       fileRefs: this.getFileValues((f) => f.ref),
+      agentId: this.agentId,
     };
   }
 

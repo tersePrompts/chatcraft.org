@@ -20,6 +20,7 @@ import { AiOutlineEdit } from "react-icons/ai";
 import { useKey } from "react-use";
 
 import { ChatCraftChat } from "../lib/ChatCraftChat";
+import { ChatCraftAgent } from "../lib/ChatCraftAgent";
 import { formatCurrency, formatDate, formatNumber } from "../lib/utils";
 import ShareModal from "../components/ShareModal";
 import { useSettings } from "../hooks/use-settings";
@@ -29,9 +30,10 @@ import { useAlert } from "../hooks/use-alert";
 
 type ChatHeaderProps = {
   chat: ChatCraftChat;
+  agent?: ChatCraftAgent | null;
 };
 
-function ChatHeader({ chat }: ChatHeaderProps) {
+function ChatHeader({ chat, agent }: ChatHeaderProps) {
   const { isOpen, onClose } = useDisclosure();
   const [tokens, setTokens] = useState<number | null>(null);
   const { cost } = useCost();
@@ -122,6 +124,11 @@ function ChatHeader({ chat }: ChatHeaderProps) {
                 <Box>
                   <MdOutlineChatBubbleOutline />
                 </Box>
+                {agent && (
+                  <Box bg={agent.color} color="white" px={2} py={1} borderRadius="md" fontSize="xs">
+                    {agent.avatar} {agent.name}
+                  </Box>
+                )}
                 <Text fontSize="md" fontWeight="bold" noOfLines={1} title={title}>
                   <Link as={ReactRouterLink} to={`/c/${chat.id}`}>
                     {title}

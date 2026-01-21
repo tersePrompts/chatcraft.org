@@ -8,6 +8,7 @@ import Search, { loader as searchLoader } from "./Search";
 import db from "./lib/db";
 import { ChatCraftFunction, initialFunctionCode } from "./lib/ChatCraftFunction";
 import AppError from "./AppError";
+import { AgentList } from "./components/Agents/AgentList";
 
 // We won't usually need the Function component (editor), so lazily load it
 const Function = lazy(() => import("./Function"));
@@ -190,6 +191,13 @@ export default createBrowserRouter([
     path: "/s",
     loader: searchLoader,
     element: <Search />,
+    errorElement: <AppError />,
+  },
+
+  // Agents
+  {
+    path: "/agents",
+    element: <AgentList />,
     errorElement: <AppError />,
   },
 

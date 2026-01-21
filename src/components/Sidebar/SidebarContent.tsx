@@ -26,12 +26,13 @@ import { LuSquareFunction } from "react-icons/lu";
 import { useKey } from "react-use";
 import { Link, useNavigate } from "react-router-dom";
 
-import db from "../../lib/db";
+import db, { initializeDefaultAgents } from "../../lib/db";
 import { ChatCraftChat } from "../../lib/ChatCraftChat";
 import { formatNumber } from "../../lib/utils";
 import { SharedChatCraftChat } from "../../lib/SharedChatCraftChat";
 import { useUser } from "../../hooks/use-user";
 import { ChatCraftFunction } from "../../lib/ChatCraftFunction";
+import { ChatCraftAgent } from "../../lib/ChatCraftAgent";
 import { useAlert } from "../../hooks/use-alert";
 import { convertToShareUrl } from "../../lib/share";
 import { useLocalStorage } from "react-use";
@@ -359,6 +360,21 @@ function SidebarContent({ selectedChat, selectedFunction }: SidebarContentProps)
     []
   );
 
+  const agents = useLiveQueryTraced<ChatCraftAgent[], ChatCraftAgent[]>(
+    "recent-agents",
+    async () => {
+      await initializeDefaultAgents();
+      const records = await db.agents.orderBy("createdAt").reverse().limit(5).toArray();
+      return records.map((agent) => ({
+        ...agent,
+        capabilities: agent.capabilities ? JSON.parse(agent.capabilities) : undefined,
+        tags: agent.tags ? JSON.parse(agent.tags) : undefined,
+      }));
+    },
+    [],
+    []
+  );
+
   const sharedChats = useLiveQueryTraced<SharedChatCraftChat[], SharedChatCraftChat[]>(
     "shared-chats",
     async () => {
@@ -517,6 +533,60 @@ function SidebarContent({ selectedChat, selectedFunction }: SidebarContentProps)
                 <Text>Functions can be called by some models to perform tasks.</Text>
                 <Link to="/f/new" style={{ textDecoration: "underline" }}>
                   Create a function
+                </Link>
+              </VStack>
+            )}
+          </AccordionPanel>
+        </AccordionItem>
+
+        <AccordionItem>
+          <AccordionButton p={2} minH={10}>
+            <Flex justify="space-between" align="center">
+              <Heading as="h3" size="xs">
+                Agents ({formatNumber(agents.length || 0)})
+              </Heading>
+
+              <Button as={Link} to="/agents" ml={1} size="xs" variant="ghost">
+                View All
+              </Button>
+            </Flex>
+            <AccordionIcon ml="auto" />
+          </AccordionButton>
+          <AccordionPanel p={0} pb={4}>
+            {agents?.length ? (
+              agents.slice(0, 3).map((agent) => (
+                <Button
+                  key={agent.id}
+                  as={Link}
+                  to="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const newChat = new ChatCraftChat({
+                      agentId: agent.id,
+                      systemPrompt: agent.systemPrompt,
+                    });
+                    newChat.save().then(() => {
+                      window.location.href = `/c/${newChat.id}`;
+                    });
+                  }}
+                  variant="ghost"
+                  size="sm"
+                  width="100%"
+                  justifyContent="flex-start"
+                  leftIcon={<Text>{agent.avatar}</Text>}
+                  px={2}
+                  py={1}
+                  minH={8}
+                >
+                  {agent.name}
+                </Button>
+              ))
+            ) : (
+              <VStack px={2} align="left">
+                <Text>You don&apos;t have any agents yet.</Text>
+                <Text>Agents are pre-configured AI assistants with specific personalities.</Text>
+                <Link to="/agents" style={{ textDecoration: "underline" }}>
+                  Create an agent
                 </Link>
               </VStack>
             )}

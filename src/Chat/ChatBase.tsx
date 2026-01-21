@@ -32,6 +32,8 @@ import { ChatCraftChat } from "../lib/ChatCraftChat";
 import { ChatCraftCommand } from "../lib/ChatCraftCommand";
 import { ChatCraftFunction } from "../lib/ChatCraftFunction";
 import { ChatCraftFunctionCallMessage, ChatCraftHumanMessage } from "../lib/ChatCraftMessage";
+import { ChatCraftAgent } from "../lib/ChatCraftAgent";
+import db, { ChatCraftAgentTable } from "../lib/db";
 import { WebHandler } from "../lib/WebHandler";
 import { ChatCraftCommandRegistry } from "../lib/commands";
 import ChatHeader from "./ChatHeader";
@@ -46,6 +48,7 @@ function ChatBase({ chat }: ChatBaseProps) {
   const { error: apiError } = useModels();
   // When chatting with OpenAI, a streaming message is returned during loading
   const { streamingMessage, callChatApi, cancel, paused, resume, togglePause } = useChatOpenAI();
+  const [agent, setAgent] = useState<ChatCraftAgent | null>(null);
   const { settings, setSettings } = useSettings();
   const { isOpen: isSidebarVisible, onToggle: toggleSidebarVisible } = useDisclosure({
     defaultIsOpen: settings.sidebarVisible,
@@ -57,6 +60,26 @@ function ChatBase({ chat }: ChatBaseProps) {
   const inputPromptRef = useRef<HTMLTextAreaElement>(null);
   const { error } = useAlert();
   const { user } = useUser();
+
+  // Load agent if chat has one
+  useEffect(() => {
+    if (chat.agentId) {
+      db.agents
+        .get(chat.agentId)
+        .then((agentData: ChatCraftAgentTable | undefined) => {
+          if (agentData) {
+            setAgent({
+              ...agentData,
+              capabilities: agentData.capabilities ? JSON.parse(agentData.capabilities) : undefined,
+              tags: agentData.tags ? JSON.parse(agentData.tags) : undefined,
+            });
+          }
+        })
+        .catch(console.warn);
+    } else {
+      setAgent(null);
+    }
+  }, [chat.agentId]);
   const { clearAudioQueue } = useAudioPlayer();
   const [showAlert, setShowAlert] = useState(false);
   const {
@@ -455,7 +478,7 @@ function ChatBase({ chat }: ChatBaseProps) {
             )
           }
 
-          <ChatHeader chat={chat} />
+          <ChatHeader chat={chat} agent={agent} />
 
           <ScrollRestoration />
 

@@ -20,8 +20,8 @@ export const defaultSystemPrompt = () => {
   return systemPrompt;
 };
 
-export function createSystemMessage() {
-  return new ChatCraftSystemMessage({ text: defaultSystemPrompt() });
+export function createSystemMessage(systemPrompt?: string) {
+  return new ChatCraftSystemMessage({ text: systemPrompt || defaultSystemPrompt() });
 }
 
 // A shorter version of the system prompt to show if we don't want to reveal the whole thing

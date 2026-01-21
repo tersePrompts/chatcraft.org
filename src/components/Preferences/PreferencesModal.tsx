@@ -25,11 +25,13 @@ import WebHandlersConfig from "./WebHandlersConfig";
 import DefaultSystemPrompt from "./DefaultSystemPrompt";
 import CustomizationSettings from "./CustomizationSettings";
 import Database from "./Database";
+import MCPServers from "./MCPServers";
 import { MdOutlineDashboardCustomize, MdSignalCellularAlt } from "react-icons/md";
 import { IconType } from "react-icons";
 import { TbPrompt } from "react-icons/tb";
 import { FaRobot } from "react-icons/fa";
 import { FaDatabase } from "react-icons/fa";
+import { FaWrench } from "react-icons/fa";
 
 type PreferencesModalProps = {
   isOpen: boolean;
@@ -56,6 +58,7 @@ function PreferencesModal({ isOpen, onClose, finalFocusRef }: PreferencesModalPr
     { name: "Web Handlers", icon: MdSignalCellularAlt },
     { name: "Customization", icon: MdOutlineDashboardCustomize },
     { name: "Database", icon: FaDatabase },
+    { name: "MCP Servers", icon: FaWrench },
   ];
 
   const handleSettingClick = (setting: Setting) => {
@@ -193,6 +196,7 @@ function PreferencesModal({ isOpen, onClose, finalFocusRef }: PreferencesModalPr
               {selectedSetting.name === "Web Handlers" && <WebHandlersConfig />}
               {selectedSetting.name === "Customization" && <CustomizationSettings />}
               {selectedSetting.name === "Database" && <Database />}
+              {selectedSetting.name === "MCP Servers" && <MCPServers />}
             </Box>
           </Flex>
         </ModalBody>
